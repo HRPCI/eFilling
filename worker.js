@@ -128,7 +128,7 @@ async function handleWebhook(request, env) {
   const eventType = payload.type;
   const orderId = payload.data?.order?.order_id;
 
-  if (eventType === 'PAYMENT_SUCCESS_WEBHOOK' && orderId) {
+  if ((eventType === 'PAYMENT_SUCCESS_WEBHOOK' || eventType === 'PAYMENT_SUCCESS') && orderId) {
     let lead = null;
     if (env.LEADS_KV) {
       const stored = await env.LEADS_KV.get(`lead:${orderId}`);
