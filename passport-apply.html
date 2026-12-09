@@ -1546,7 +1546,7 @@ header{border-bottom:3px solid var(--blue)}
             <div class="pay-line"><span>Total payable</span><b id="p-total">Select service</b></div>
             <button type="submit" class="submit-btn">🔒 Submit &amp; Proceed to Payment →</button>
             <p style="text-align:center;font-size:12px;color:var(--gray-500);margin-top:10px;">Secure payment by Cashfree · UPI, cards &amp; net banking</p>
-            <p style="font-size:12px; color:var(--gray-500); margin-top:14px; line-height:1.6;">By submitting, you agree to be contacted by our team via call/WhatsApp/email regarding your passport application. Government fee starts from ₹1,000; our e-filling fee of ₹500 will be confirmed before any payment is collected. We are a private facilitation service, not affiliated with the Government of India or Passport Seva.</p>
+            <p style="font-size:12px; color:var(--gray-500); margin-top:14px; line-height:1.6;">By submitting, you agree to be contacted by our team via call/WhatsApp/email regarding your passport application. The total shown above (government fee + ₹500 service fee) is charged on the secure payment page. We are a private facilitation service, not affiliated with the Government of India or Passport Seva.</p>
 
           </form>
         </div></div><aside class="summary-card"><h3>Fee Summary</h3>
@@ -1763,8 +1763,21 @@ document.addEventListener('DOMContentLoaded',function(){
       var go=function(){
         if(sent)return;sent=true;
         if(!order){location.href='https://e-filling.in/thank-you.html?service=Passport';return;}
-        b.textContent='Opening secure payment…';
-        Cashfree({mode:CF_MODE}).then(function(cf){cf.checkout({paymentSessionId:order.payment_session_id,redirectTarget:'_self'});});
+        var pay=function(){
+          b.disabled=true;b.textContent='Opening secure payment…';
+          try{
+            Promise.resolve(Cashfree({mode:CF_MODE})).then(function(cf){
+              cf.checkout({paymentSessionId:order.payment_session_id,redirectTarget:'_self'});
+            }).catch(fail);
+          }catch(e){fail(e)}
+        };
+        var fail=function(e){
+          console.error('Cashfree checkout error',e);
+          b.disabled=false;b.textContent='🔒 Retry Payment →';
+          b.onclick=function(ev){ev.preventDefault();pay();};
+          alert('We could not open the payment window. Your application has been received. Please tap "Retry Payment", or call 7978043449.');
+        };
+        pay();
       };
       fr.onload=go;setTimeout(go,30000);f.submit();
     });
