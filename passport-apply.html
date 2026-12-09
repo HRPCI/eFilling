@@ -1231,7 +1231,7 @@ header{border-bottom:3px solid var(--blue)}
             <input type="hidden" name="_template" value="table">
             <input type="hidden" name="_captcha" value="false">
             <input type="hidden" name="_next" value="https://e-filling.in/thank-you.html?service=Passport">
-            <input type="hidden" name="Govt Fee (Rs)" id="h-govt"><input type="hidden" name="Total Payable (Rs)" id="h-total">
+            <input type="hidden" name="Order ID" id="h-order"><input type="hidden" name="Govt Fee (Rs)" id="h-govt"><input type="hidden" name="Total Payable (Rs)" id="h-total">
 
             <!-- 1. SERVICE TYPE -->
             <div class="form-section-title"><span class="num">1</span> Service Required</div>
@@ -1723,8 +1723,9 @@ function togglePermanentAddress() {
   document.getElementById('permanent-address-section').style.display = checked ? 'none' : 'block';
 }
 </script>
+<script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 <script>
-var PAYMENT_URL=''; // ← paste your Cashfree passport payment-form link here
+var CF_MODE='production'; // must match CASHFREE_ENV in Cloudflare: 'production' or 'sandbox'
 var EFEE=500;
 var FEES={'Fresh Passport (Normal)':{36:2500,60:3500},'Fresh Passport (Tatkal)':{36:5000,60:6000},'Passport Renewal (Normal)':{36:2500,60:3500},'Passport Renewal (Tatkal)':{36:5000,60:6000},"Minor's Passport":{36:1750},"Minor's Passport (Tatkal)":{36:4250},'Lost / Damaged Passport (Normal)':{36:5000,60:6000},'Lost / Damaged Passport (Tatkal)':{36:7500,60:8500},'Police Clearance Certificate (PCC)':{0:750}};
 var PRESET={fresh:'Fresh Passport (Normal)',tatkal:'Fresh Passport (Tatkal)',renewal:'Passport Renewal (Normal)',minor:"Minor's Passport",lost:'Lost / Damaged Passport (Normal)',pcc:'Police Clearance Certificate (PCC)'};
@@ -1747,9 +1748,26 @@ document.addEventListener('DOMContentLoaded',function(){
   var p=new URLSearchParams(location.search).get('service');
   if(p&&PRESET[p]){sel.value=PRESET[p];togglePassportSections();}
   updateFee();
-  f.addEventListener('submit',function(){
-    f.querySelector('[name=_next]').value=(PAYMENT_URL&&total!==null)?PAYMENT_URL:'https://e-filling.in/thank-you.html?service=Passport';
-    var b=f.querySelector('.submit-btn');setTimeout(function(){b.disabled=true;b.textContent='Submitting…'},0);
+  var fr=document.createElement('iframe');fr.name='appFrame';fr.style.display='none';document.body.appendChild(fr);f.target='appFrame';
+  f.querySelector('[name=_next]').disabled=true;
+  f.addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var b=f.querySelector('.submit-btn'),v=function(n){return (f.elements[n]||{}).value||''},order=null,sent=false;
+    b.disabled=true;b.textContent='Please wait…';
+    var payload={formType:'Passport',name:v('Full Name'),phone:v('Phone'),email:v('Email'),service:v('Passport Service Type'),booklet:v('Booklet Size'),city:v('State'),message:v('Message')};
+    var make=total===null?Promise.resolve():fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json()}).then(function(d){if(d.success)order=d;}).catch(function(){});
+    make.then(function(){
+      f.querySelector('[name=_subject]').value=order?'New Passport Application (payment pending) - '+order.order_id:'New Passport Application (send payment link) - e-filling.in';
+      document.getElementById('h-order').value=order?order.order_id:'N/A';
+      b.textContent='Uploading documents…';
+      var go=function(){
+        if(sent)return;sent=true;
+        if(!order){location.href='https://e-filling.in/thank-you.html?service=Passport';return;}
+        b.textContent='Opening secure payment…';
+        Cashfree({mode:CF_MODE}).then(function(cf){cf.checkout({paymentSessionId:order.payment_session_id,redirectTarget:'_self'});});
+      };
+      fr.onload=go;setTimeout(go,30000);f.submit();
+    });
   });
 });
 </script>
