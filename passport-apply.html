@@ -1561,7 +1561,7 @@ header{border-bottom:3px solid var(--blue)}
 <div class="footer-brand"><div class="logo"><div class="logo-icon">eF</div><div class="logo-text"><div class="brand">e-filling.in</div><div class="tagline" style="color:rgba(255,255,255,0.45)">Passport Application Assistance</div></div></div>
 <p>eFiling Portal Solutions is a Registered Partnership Firm providing passport application assistance. We are a private service provider and are not affiliated with the Government of India.</p></div>
 <div class="footer-col"><h4>Passport</h4><ul><li><a href="passport-apply.html">Apply Now</a></li><li><a href="passport.html#fees">Fees</a></li><li><a href="passport.html#documents">Documents</a></li><li><a href="passport.html#faq">FAQ</a></li></ul></div>
-<div class="footer-col"><h4>Policies</h4><ul><li><a href="policy.html">Privacy Policy</a></li><li><a href="policy.html#terms">Terms &amp; Conditions</a></li><li><a href="policy.html#refund">Refund Policy</a></li><li><a href="policy.html#disclaimer">Disclaimer</a></li></ul></div>
+<div class="footer-col"><h4>Policies</h4><ul><li><a href="contact.html">Contact Us</a></li><li><a href="policy.html">Privacy Policy</a></li><li><a href="policy.html#terms">Terms &amp; Conditions</a></li><li><a href="policy.html#refund">Refund Policy</a></li><li><a href="policy.html#disclaimer">Disclaimer</a></li></ul></div>
 <div class="footer-col"><h4>Contact</h4><ul><li><a href="tel:7978043449">📞 7978043449</a></li><li><a href="mailto:contact@e-filling.in">✉️ contact@e-filling.in</a></li><li><a>📍 New Delhi, India</a></li><li><a>GSTIN: 21AALFE495C1ZG</a></li><li><a>Mon–Sat 9AM–7PM IST</a></li></ul></div></div>
 <div class="footer-bottom"><div>© 2026 eFiling Portal Solutions. All Rights Reserved.</div><div><a href="policy.html" style="color:rgba(255,255,255,0.45);margin:0 8px;">Privacy</a><a href="policy.html#terms" style="color:rgba(255,255,255,0.45);margin:0 8px;">Terms</a><a href="policy.html#refund" style="color:rgba(255,255,255,0.45);margin:0 8px;">Refund</a></div></div>
 <div class="disclaimer"><strong>Disclaimer:</strong> e-filling.in is a private facilitation service operated by eFiling Portal Solutions. It is NOT the Passport Seva portal and is not affiliated with, endorsed by or part of the Government of India or the Ministry of External Affairs. Passport issuance and approval are decided only by the Government. You may also apply directly at passportindia.gov.in by paying only the government fee.</div></footer>
@@ -1725,6 +1725,7 @@ function togglePermanentAddress() {
 </script>
 <script src="https://sdk.cashfree.com/js/v3/cashfree.js"></script>
 <script>
+var ONLINE_PAYMENT=false; // set to true AFTER Cashfree approves your domain whitelisting
 var CF_MODE='production'; // must match CASHFREE_ENV in Cloudflare: 'production' or 'sandbox'
 var EFEE=500;
 var FEES={'Fresh Passport (Normal)':{36:2500,60:3500},'Fresh Passport (Tatkal)':{36:5000,60:6000},'Passport Renewal (Normal)':{36:2500,60:3500},'Passport Renewal (Tatkal)':{36:5000,60:6000},"Minor's Passport":{36:1750},"Minor's Passport (Tatkal)":{36:4250},'Lost / Damaged Passport (Normal)':{36:5000,60:6000},'Lost / Damaged Passport (Tatkal)':{36:7500,60:8500},'Police Clearance Certificate (PCC)':{0:750}};
@@ -1755,7 +1756,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var b=f.querySelector('.submit-btn'),v=function(n){return (f.elements[n]||{}).value||''},order=null,sent=false;
     b.disabled=true;b.textContent='Please wait…';
     var payload={formType:'Passport',name:v('Full Name'),phone:v('Phone'),email:v('Email'),service:v('Passport Service Type'),booklet:v('Booklet Size'),city:v('State'),message:v('Message')};
-    var make=total===null?Promise.resolve():fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json()}).then(function(d){if(d.success)order=d;}).catch(function(){});
+    var make=(total===null||!ONLINE_PAYMENT)?Promise.resolve():fetch('/api/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}).then(function(r){return r.json()}).then(function(d){if(d.success)order=d;}).catch(function(){});
     make.then(function(){
       f.querySelector('[name=_subject]').value=order?'New Passport Application (payment pending) - '+order.order_id:'New Passport Application (send payment link) - e-filling.in';
       document.getElementById('h-order').value=order?order.order_id:'N/A';
