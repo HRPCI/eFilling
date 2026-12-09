@@ -3,6 +3,10 @@
   "name": "efilling",
   "main": "worker.js",
   "compatibility_date": "2026-08-01",
+  "keep_vars": true,
+  "vars": {
+    "CASHFREE_ENV": "production"
+  },
   "assets": {
     "directory": "./",
     "binding": "ASSETS",
