@@ -14,6 +14,25 @@ const PRICES = {
   // 'PASSPORT:Fresh Passport (Normal)': 3000,
 };
 
+const EFEE = 500;
+const PASSPORT_GOVT = {
+  'Fresh Passport (Normal)': {36:2500,60:3500}, 'Fresh Passport (Tatkal)': {36:5000,60:6000},
+  'Passport Renewal (Normal)': {36:2500,60:3500}, 'Passport Renewal (Tatkal)': {36:5000,60:6000},
+  "Minor's Passport": {36:1750}, "Minor's Passport (Tatkal)": {36:4250},
+  'Lost / Damaged Passport (Normal)': {36:5000,60:6000}, 'Lost / Damaged Passport (Tatkal)': {36:7500,60:8500},
+  'Police Clearance Certificate (PCC)': {0:750},
+};
+function priceFor(formType, service, booklet) {
+  if (formType === 'Passport') {
+    const t = PASSPORT_GOVT[service];
+    if (!t) return undefined;
+    const keys = Object.keys(t);
+    const g = keys.length === 1 ? t[keys[0]] : t[booklet];
+    return g ? g + EFEE : undefined;
+  }
+  return PRICES[`${formType}:${service}`];
+}
+
 function generateOrderId(prefix) {
   const rand = crypto.randomUUID().split('-')[0];
   return `${prefix}-${Date.now()}-${rand}`;
@@ -22,14 +41,13 @@ function generateOrderId(prefix) {
 async function handleCreateOrder(request, env) {
   try {
     const body = await request.json();
-    const { formType, name, phone, email, service, category, city, message } = body;
+    const { formType, name, phone, email, service, booklet, category, city, message } = body;
 
     if (!formType || !name || !phone || !service) {
       return jsonResponse({ success: false, error: 'Missing required fields' }, 400);
     }
 
-    const priceKey = `${formType}:${service}`;
-    const amount = PRICES[priceKey];
+    const amount = priceFor(formType, service, booklet);
     if (!amount) {
       return jsonResponse({ success: false, error: 'Invalid service selected' }, 400);
     }
@@ -51,7 +69,7 @@ async function handleCreateOrder(request, env) {
       await env.LEADS_KV.put(
         `lead:${orderId}`,
         JSON.stringify({
-          formType, name, phone, email, service, category, city, message,
+          formType, name, phone, email, service, booklet, category, city, message,
           amount, createdAt: new Date().toISOString(),
         }),
         { expirationTtl: 60 * 60 * 24 * 30 }
@@ -62,6 +80,7 @@ async function handleCreateOrder(request, env) {
       success: true,
       order_id: order.order_id,
       payment_session_id: order.payment_session_id,
+      amount,
     });
   } catch (err) {
     return jsonResponse({ success: false, error: err.message || 'Something went wrong' }, 500);
