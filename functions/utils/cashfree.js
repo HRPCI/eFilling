@@ -6,7 +6,7 @@
 // before going live — Cashfree periodically releases new dated API versions.
 // ═══════════════════════════════════════════════════════
 
-const API_VERSION = '2023-08-01';
+const API_VERSION = '2026-01-01';
 
 function getBaseUrl(env) {
   const mode = (env.CASHFREE_ENV || 'sandbox').toLowerCase();
